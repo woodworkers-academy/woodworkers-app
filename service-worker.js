@@ -1,9 +1,9 @@
-const CACHE_NAME = 'van-inventory-shell-v1.21.5';
+const CACHE_NAME = 'van-inventory-shell-v1.21.7';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=1.21.5',
-  './pwa.js?v=1.21.5',
+  './styles.css?v=1.21.7',
+  './pwa.js?v=1.21.7',
   './manifest.webmanifest',
   './icon-180.png',
   './icon-192.png',

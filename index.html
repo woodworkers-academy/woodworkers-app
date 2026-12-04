@@ -67,7 +67,7 @@
         </svg>
         <div class="flex items-baseline space-x-2">
           <h1 class="font-bold text-base tracking-tight">Van Inventory Hub</h1>
-          <span style="font-size:9px;opacity:.75;font-weight:700">v1.21.5</span>
+          <span style="font-size:9px;opacity:.75;font-weight:700">v1.21.7</span>
         </div>
       </div>
       <button onclick="refreshActiveView()" title="Refresh Data" class="p-1 rounded bg-indigo-700 hover:bg-indigo-800 text-indigo-100 text-xs flex items-center space-x-1">
@@ -372,7 +372,7 @@
           <label id="quantityLabel" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Quantity</label>
           <div class="flex items-center space-x-3">
             <button id="qtyMinusBtn" type="button" onclick="adjustQty(-1)" class="w-12 h-11 bg-slate-200 active:bg-slate-300 rounded-xl font-bold text-lg text-slate-700 flex items-center justify-center">−</button>
-            <input type="number" id="quantity" min="1" value="1" required class="flex-1 text-center font-bold text-lg bg-slate-50 border border-slate-300 rounded-xl py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+            <input type="number" id="quantity" min="1" value="1" oninput="updateReplacementQuantities()" required class="flex-1 text-center font-bold text-lg bg-slate-50 border border-slate-300 rounded-xl py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
             <button id="qtyPlusBtn" type="button" onclick="adjustQty(1)" class="w-12 h-11 bg-slate-200 active:bg-slate-300 rounded-xl font-bold text-lg text-slate-700 flex items-center justify-center">+</button>
           </div>
         </div>
@@ -418,15 +418,15 @@
         </div>
         <div class="replacement-question-box p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
           <label id="needsReplacementQuestionLabel" class="block text-xs font-bold text-slate-700">Did you replace them?</label>
-          <select id="needsReplacementStatus" onchange="onNeedsReplacementChange(this.value)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 outline-none">
+          <select id="needsReplacementStatus" onchange="onNeedsReplacementChange(this.value, true)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 outline-none">
             <option id="needsStatusNotOption" value="Not replaced yet" selected>Not replaced yet</option>
-            <option id="needsStatusRestockedOption" value="Restocked from tool room">Restocked from Tool Room</option>
+            <option id="needsStatusRestockedOption" value="Restocked from tool room">Yes</option>
           </select>
           <div id="needsRestockQtyWrap" class="hidden">
-            <label id="needsRestockQtyLabel" class="block text-[11px] font-medium text-slate-500 mb-1">Qty restocked from Tool Room</label>
+            <label id="needsRestockQtyLabel" class="block text-[11px] font-medium text-slate-500 mb-1">Quantity replaced</label>
             <div class="needs-restock-stepper">
               <button type="button" onclick="adjustNeedsRestockQty(-1)" class="needs-restock-btn" aria-label="Decrease restocked quantity">−</button>
-              <input type="number" id="needsRestockQty" min="0" value="1" class="needs-restock-input" aria-label="Quantity restocked from Tool Room">
+              <input type="number" id="needsRestockQty" min="1" value="1" class="needs-restock-input" aria-label="Quantity replaced">
               <button type="button" onclick="adjustNeedsRestockQty(1)" class="needs-restock-btn" aria-label="Increase restocked quantity">+</button>
             </div>
           </div>
@@ -458,10 +458,18 @@
         </div>
         <div class="replacement-question-box p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5">
           <label class="block text-xs font-bold text-slate-700">Did you replace them?</label>
-          <select id="didYouReplace" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 outline-none">
+          <select id="didYouReplace" onchange="onReplaceChange(this.value, true)" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 outline-none">
             <option value="No replacement available" selected>Not replaced yet</option>
-            <option value="Yes, from repaired bin">Yes, from Repaired Bin</option>
+            <option value="Yes">Yes</option>
           </select>
+          <div id="replacementQtyWrap" class="hidden" style="margin-top:12px">
+            <label for="replacementQty" class="block text-[11px] font-medium text-slate-500 mb-1">Quantity replaced</label>
+            <div class="needs-restock-stepper">
+              <button type="button" onclick="adjustReplacementQty(-1)" class="needs-restock-btn" aria-label="Decrease replacement quantity">−</button>
+              <input type="number" id="replacementQty" min="1" value="1" class="needs-restock-input" aria-label="Quantity replaced">
+              <button type="button" onclick="adjustReplacementQty(1)" class="needs-restock-btn" aria-label="Increase replacement quantity">+</button>
+            </div>
+          </div>
         </div>
       </div>
       <!-- Sub-Fields: Repaired -->
@@ -480,7 +488,7 @@
       </div>
       <!-- Sub-Fields: Smart Restock / Replace -->
       <div id="secTransfer" class="tab-content hidden space-y-3 pt-1 replaced-event-section">
-        <div>
+        <div hidden style="display:none">
           <label id="transferSourceLabel" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Source</label>
           <select id="transferMovedFrom" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
             <option value="Tool Room">Tool Room</option>
@@ -557,7 +565,7 @@
       </button>
     </form>
   </main>
-  <script src="pwa.js?v=1.21.5"></script>
+  <script src="pwa.js?v=1.21.7"></script>
   <script>
     let allItems = [];
     let currentAction = '';
@@ -807,7 +815,7 @@
         updateChoiceTileLabel('needsReplacementStatus', 'Not replaced yet',
           statusItem ? 'Not replenished / recharged yet' : 'Not replaced yet');
         updateChoiceTileLabel('needsReplacementStatus', 'Restocked from tool room',
-          statusItem ? 'Replenished / Recharged' : 'Restocked from Tool Room');
+          statusItem ? 'Replenished / Recharged' : 'Yes');
 
         const qtyWrap = document.getElementById('needsRestockQtyWrap');
         if (statusItem) {
@@ -826,54 +834,14 @@
       }
     }
 
-    function configureRestockReplaceForItem(preferredSource) {
+    function configureRestockReplaceForItem() {
       const from = document.getElementById('transferMovedFrom');
-      const to = document.getElementById('transferMovedTo');
-      const sourceLabel = document.getElementById('transferSourceLabel');
-      const destinationLabel = document.getElementById('transferDestinationLabel');
-      if (!from || !to || !document.getElementById('transferMovedFromTileGrid')) return;
-
-      const typedItem = document.getElementById('itemSearch').value;
-      const itemName = exactKnownItemName(typedItem);
-
-      // Until an exact inventory item is selected, don't guess a source.
-      if (!itemName) {
-        filterLocationTiles(from, function(value) {
-          return ['Tool Room', 'Repaired Bin'].includes(value);
-        });
-        from.selectedIndex = -1;
-        if (sourceLabel) sourceLabel.textContent = 'Source';
-        if (destinationLabel) destinationLabel.textContent = 'Restocked / replaced in';
-        syncChoiceTiles(from);
-        return;
-      }
-
-      if (!isClassStockTool(itemName)) {
-        const chosenSource = ['Repaired Bin', 'Tool Room'].includes(preferredSource)
-          ? preferredSource
-          : 'Tool Room';
-        filterLocationTiles(from, function(value) { return value === chosenSource; });
-        from.value = chosenSource;
-        const statusItem = isReplenishmentStatusItem(itemName);
-        if (sourceLabel) sourceLabel.textContent = chosenSource === 'Tool Room' ? 'Source' : 'Replacement source';
-        if (destinationLabel) destinationLabel.textContent = chosenSource === 'Tool Room'
-          ? (statusItem ? 'Replenished / Recharged in' : 'Restocked in')
-          : 'Replaced in';
-        syncChoiceTiles(from);
-        return;
-      }
-
-      // Reserve-stock tools now have one canonical source: Repaired Bin.
-      // The backend temporarily combines legacy Class Stock + Repaired Bin
-      // quantities, so this works before the spreadsheet is physically merged.
-      filterLocationTiles(from, function(value) {
-        return value === 'Repaired Bin';
-      });
-      from.value = 'Repaired Bin';
-
-      if (sourceLabel) sourceLabel.textContent = 'Replacement source';
-      if (destinationLabel) destinationLabel.textContent = 'Replaced in';
+      const item = document.getElementById('itemSearch').value;
+      const source = isClassStockTool(item) ? 'Repaired Bin' : 'Tool Room';
+      from.value = source; // cache hint only; the server chooses the actual source
       syncChoiceTiles(from);
+      document.getElementById('transferDestinationLabel').textContent = isReplenishmentStatusItem(item)
+        ? 'Replenished / Recharged in' : 'Restocked / replaced in';
     }
     let currentSelectedBin = 'ALL';
     let invCache = {};
@@ -1019,6 +987,7 @@
       });
     }
     initializeChoiceTiles();
+    onReplaceChange(document.getElementById('didYouReplace').value);
     onOtherEventChange(document.getElementById('otherEventSub').value);
     onNeedsReplacementChange(document.getElementById('needsReplacementStatus').value);
 
@@ -1900,8 +1869,7 @@
       document.getElementById('notes').value = '';
       document.getElementById('successBox').classList.add('hidden');
       selectActionTab('Restock / Replace');
-      configureRestockReplaceForItem(source);
-      setChoiceValue('transferMovedFrom', source);
+      configureRestockReplaceForItem();
       setChoiceValue('transferMovedTo', destination);
       clearEmployeeForQuickFill();
       const notice = document.getElementById('quickFillNotice');
@@ -1909,7 +1877,7 @@
       let actionWord = 'Replacement';
       if (source === 'Tool Room') actionWord = statusItem ? 'Replenishment / recharge' : 'Restock';
       noticeText.textContent = actionWord + ' ready: ' + entry.item.item + ' × ' + qty
-        + ' • ' + source + ' → ' + destination + '. Select your name and submit.';
+        + ' • ' + destination + '. Select your name and submit.';
       notice.classList.remove('hidden');
       switchTopMode('log');
       requestAnimationFrame(function() { window.scrollTo(0, 0); });
@@ -2041,7 +2009,7 @@
 
       // Reserve-stock tools can be replaced from Repaired Bin.
       if (isClassStockTool(itemName)) {
-        wrap.appendChild(buildAlertActionRow(entry, 'Replaced from Repaired Bin', function(qty) {
+        wrap.appendChild(buildAlertActionRow(entry, 'Replaced', function(qty) {
           prepareReplacementFromAlert(entry, 'Repaired Bin', qty);
         }));
         if (missingQty > 0) {
@@ -2054,7 +2022,7 @@
 
       // Misc shortages can be restocked from the Tool Room. If Tool Summary says
       // some are actually Missing, also offer Found for only that missing quantity.
-      wrap.appendChild(buildAlertActionRow(entry, 'Restocked from Tool Room', function(qty) {
+      wrap.appendChild(buildAlertActionRow(entry, 'Restocked / replaced', function(qty) {
         prepareReplacementFromAlert(entry, 'Tool Room', qty);
       }));
       if (missingQty > 0) {
@@ -2464,34 +2432,43 @@
         document.getElementById('secOther').classList.remove('hidden');
       }
       configureSelectedItemMode();
+      document.getElementById('replacementQty').disabled = !['Broke, Needs replacement','Missing, Needs replacement'].includes(currentAction) || document.getElementById('didYouReplace').value !== 'Yes';
+      document.getElementById('needsRestockQty').disabled = currentAction !== 'Needs replacement' || isReplenishmentStatusItem(document.getElementById('itemSearch').value) || document.getElementById('needsReplacementStatus').value !== 'Restocked from tool room';
     }
-    function onReplaceChange(val) {
-      // Kept as a compatibility no-op for older cached markup.
+    function mainReplacementQuantity() {
+      return Math.max(1, Math.floor(Number(document.getElementById('quantity').value) || 1));
     }
-    function onNeedsReplacementChange(val) {
+    function syncReplacementQty(inputId, reset) {
+      const input = document.getElementById(inputId);
+      const max = mainReplacementQuantity();
+      const previous = Number(input.max) || max;
+      const n = Number(input.value);
+      input.max = String(max);
+      input.value = String(reset || !Number.isInteger(n) || n < 1 || n === previous ? max : Math.min(n, max));
+    }
+    function onReplaceChange(val, reset) {
+      document.getElementById('replacementQtyWrap').classList.toggle('hidden', val !== 'Yes');
+      document.getElementById('replacementQty').disabled = val !== 'Yes' || !['Broke, Needs replacement','Missing, Needs replacement'].includes(currentAction);
+      if (val === 'Yes') syncReplacementQty('replacementQty', Boolean(reset));
+    }
+    function onNeedsReplacementChange(val, reset) {
       const wrap = document.getElementById('needsRestockQtyWrap');
       const statusItem = isReplenishmentStatusItem(document.getElementById('itemSearch').value);
-      if (statusItem) {
-        document.getElementById('needsRestockQty').value = '1';
-        wrap.classList.add('hidden');
-        return;
-      }
-      if (val === 'Restocked from tool room') {
-        wrap.classList.remove('hidden');
-        const mainQty = Math.max(1, parseInt(document.getElementById('quantity').value, 10) || 1);
-        const input = document.getElementById('needsRestockQty');
-        if (!input.value || Number(input.value) <= 0) input.value = String(mainQty);
-      } else {
-        wrap.classList.add('hidden');
-      }
+      wrap.classList.toggle('hidden', statusItem || val !== 'Restocked from tool room');
+      document.getElementById('needsRestockQty').disabled = currentAction !== 'Needs replacement' || statusItem || val !== 'Restocked from tool room';
+      if (statusItem) document.getElementById('needsRestockQty').value = '1';
+      else if (val === 'Restocked from tool room') syncReplacementQty('needsRestockQty', Boolean(reset));
     }
-    function adjustNeedsRestockQty(delta) {
-      const input = document.getElementById('needsRestockQty');
-      const maxQty = Math.max(1, parseInt(document.getElementById('quantity').value, 10) || 1);
-      let value = parseInt(input.value, 10);
-      if (!Number.isFinite(value)) value = maxQty;
-      value = Math.max(0, Math.min(maxQty, value + delta));
-      input.value = String(value);
+    function adjustReplacementField(id, delta) {
+      const input = document.getElementById(id);
+      const max = mainReplacementQuantity();
+      input.value = String(Math.max(1, Math.min(max, (Number(input.value) || max) + delta)));
+    }
+    function adjustReplacementQty(delta) { adjustReplacementField('replacementQty', delta); }
+    function adjustNeedsRestockQty(delta) { adjustReplacementField('needsRestockQty', delta); }
+    function updateReplacementQuantities() {
+      onReplaceChange(document.getElementById('didYouReplace').value);
+      onNeedsReplacementChange(document.getElementById('needsReplacementStatus').value);
     }
     function vanForRestockLocation(location) {
       if (String(location).includes('2015')) return '2015 Van';
@@ -2508,6 +2485,7 @@
       let val = parseInt(el.value, 10) || 1;
       val = Math.max(1, val + delta);
       el.value = val;
+      updateReplacementQuantities();
     }
     function handleFormSubmit(e) {
       e.preventDefault();
@@ -2542,9 +2520,9 @@
         document.getElementById('vanOrLocationBrokeTileGrid').scrollIntoView({ behavior:'smooth', block:'center' });
         return;
       }
-      if (currentAction === 'Restock / Replace' && (!document.getElementById('transferMovedFrom').value || !document.getElementById('transferMovedTo').value)) {
-        alert('Please select the source and van location.');
-        document.getElementById('transferMovedFromTileGrid').scrollIntoView({ behavior:'smooth', block:'center' });
+      if (currentAction === 'Restock / Replace' && !document.getElementById('transferMovedTo').value) {
+        alert('Please select the van location.');
+        document.getElementById('transferMovedToTileGrid').scrollIntoView({ behavior:'smooth', block:'center' });
         return;
       }
       if (currentAction === 'Restock / Replace' && isReplenishmentStatusItem(document.getElementById('itemSearch').value)) {
@@ -2562,6 +2540,14 @@
         document.getElementById('otherMovedFromTileGrid').scrollIntoView({ behavior:'smooth', block:'center' });
         return;
       }
+      const affectedQty = Number(document.getElementById('quantity').value);
+      if (!Number.isSafeInteger(affectedQty) || affectedQty < 1) { alert('Enter a positive whole quantity.'); return; }
+      const immediate = (currentAction === 'Broke, Needs replacement' || currentAction === 'Missing, Needs replacement') && document.getElementById('didYouReplace').value === 'Yes';
+      const immediateNeeds = currentAction === 'Needs replacement' && !isReplenishmentStatusItem(document.getElementById('itemSearch').value) && document.getElementById('needsReplacementStatus').value === 'Restocked from tool room';
+      if (immediate || immediateNeeds) {
+        const n = Number(document.getElementById(immediate ? 'replacementQty' : 'needsRestockQty').value);
+        if (!Number.isSafeInteger(n) || n < 1 || n > affectedQty) { alert('Quantity replaced must be between 1 and ' + affectedQty + '.'); return; }
+      }
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<span>Saving to Sheet...</span>';
@@ -2577,6 +2563,8 @@
         needsRestockQty: document.getElementById('needsRestockQty').value,
         vanOrLocationBroke: document.getElementById('vanOrLocationBroke').value,
         didYouReplace: document.getElementById('didYouReplace').value,
+        replacementQty: Number(document.getElementById('replacementQty').value),
+        replacementSourceHint: isClassStockTool(document.getElementById('itemSearch').value) ? 'Repaired Bin' : 'Tool Room',
         repairedMovedTo: document.getElementById('repairedMovedTo').value,
         transferMovedFrom: document.getElementById('transferMovedFrom').value,
         transferMovedTo: document.getElementById('transferMovedTo').value,
@@ -2589,7 +2577,9 @@
       // Some purpose-built UI events translate into the existing event schema.
       let payloadsToSubmit = [payload];
 
-      if (currentAction === 'Restock / Replace') {
+      if ((currentAction === 'Broke, Needs replacement' || currentAction === 'Missing, Needs replacement') && payload.didYouReplace === 'Yes') {
+        payload.autoReplacement = true;
+      } else if (currentAction === 'Restock / Replace') {
         const statusItem = isReplenishmentStatusItem(payload.item);
         if (statusItem) {
           // Status items use their own clean event type. They do not draw down Tool Room,
@@ -2597,12 +2587,9 @@
           payload.action = 'Replenished';
           payload.quantity = 1;
           payload.statusLocation = payload.transferMovedTo;
-        } else if (payload.transferMovedFrom === 'Tool Room') {
-          payload.action = 'Restocked from tool room';
-          payload.whichVanRestocked = vanForRestockLocation(payload.transferMovedTo);
-          payload.restockTargetLocation = payload.transferMovedTo;
         } else {
-          payload.action = 'Moved/Transferred Stock';
+          payload.autoReplacement = true;
+          payload.replacementQty = Number(payload.quantity);
         }
       } else if (currentAction === 'Needs replacement') {
         const statusItem = isReplenishmentStatusItem(payload.item);
@@ -2627,26 +2614,18 @@
             }));
           }
         } else {
-          // Counted items keep the established replacement behavior.
-          const depletion = Object.assign({}, payload, {
-            action: 'Other Event (Found, Disposed, Purchased, Sold)',
-            quantity: neededQty,
-            otherEventSub: 'Disposed of',
-            otherMovedFrom: payload.needsReplacementLocation,
-            otherMovedTo: '',
-            notes: (payload.notes ? payload.notes + ' • ' : '') + 'Needs replacement'
-          });
-
-          payloadsToSubmit = [depletion];
-
           if (restockedQty > 0) {
-            payloadsToSubmit.push(Object.assign({}, payload, {
-              action: 'Restocked from tool room',
-              quantity: restockedQty,
-              whichVanRestocked: vanForRestockLocation(payload.needsReplacementLocation),
-              restockTargetLocation: payload.needsReplacementLocation,
-              notes: (payload.notes ? payload.notes + ' • ' : '') + 'Replacement restock'
-            }));
+            payload.autoReplacement = true;
+            payload.replacementQty = restockedQty;
+          } else {
+            payloadsToSubmit = [Object.assign({}, payload, {
+              action: 'Other Event (Found, Disposed, Purchased, Sold)',
+              quantity: neededQty,
+              otherEventSub: 'Disposed of',
+              otherMovedFrom: payload.needsReplacementLocation,
+              otherMovedTo: '',
+              notes: (payload.notes ? payload.notes + ' • ' : '') + 'Needs replacement'
+            })];
           }
         }
       } else if (currentAction === 'Other Event (Found, Disposed, Purchased, Sold)' && payload.otherEventSub === 'Moved') {
@@ -2761,6 +2740,7 @@
       replaced.value = 'No replacement available';
       syncChoiceTiles(replaced);
       onReplaceChange(replaced.value);
+      document.getElementById('replacementQty').value = '1';
 
       const needsStatus = document.getElementById('needsReplacementStatus');
       needsStatus.value = 'Not replaced yet';

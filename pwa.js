@@ -6,7 +6,7 @@ const WA_API_URL = 'https://script.google.com/macros/s/AKfycbzydKDcX1IORJR0stTOm
 const WA_API_KEY = 'wa_7uK4nP9qR2mX8cV5sD1fH6jL3bT0yE';
 const WA_DB_NAME = 'woodworkers-van-inventory';
 const WA_DB_VERSION = 1;
-const WA_APP_VERSION = '1.21.5';
+const WA_APP_VERSION = '1.21.7';
 let waDbPromise = null;
 let waSyncInProgress = false;
 let waServerState = 'unknown'; // unknown | live | unreachable
@@ -708,7 +708,7 @@ async function waSendQueuedEvent(event) {
   delete payload._lastSyncError;
   delete payload._lastSyncAttempt;
 
-  const res = await waJsonp('submit', { payload: JSON.stringify(payload) }, 30000);
+  const res = await waJsonp(payload.autoReplacement ? 'submitAutoReplacement' : 'submit', { payload: JSON.stringify(payload) }, 30000);
   if (!res || !res.success) throw new Error(res && res.error ? res.error : 'Save failed');
   return res;
 }
@@ -870,6 +870,22 @@ async function waApplyOptimisticInventoryChange(event) {
   if (!qty || !event.item) return;
 
   const action = String(event.action || '');
+
+  if (event.autoReplacement) {
+    const replaced = Math.max(0, Math.min(qty, Number(event.replacementQty) || 0));
+    const destination = action === 'Restock / Replace' ? event.transferMovedTo :
+      action === 'Needs replacement' ? event.needsReplacementLocation : event.vanOrLocationBroke;
+    if (action === 'Broke, Needs replacement' || action === 'Missing, Needs replacement') {
+      await waAdjustCachedLocation(event.item, action.startsWith('Broke') ? 'Broken Bin' : 'Missing', qty);
+    }
+    if (action !== 'Restock / Replace') await waAdjustCachedLocation(event.item, destination, -qty);
+    // The source hint is only an optimistic cache aid. The server checks CLASS REPLACEMENTS.
+    const cachedClass = await waDbGet('kv', 'inventory:class');
+    const classItem = Array.isArray(cachedClass) ? cachedClass.some(r => waSameItem(r.tool, event.item)) : event.replacementSourceHint === 'Repaired Bin';
+    if (classItem) await waAdjustCachedLocation(event.item, 'Repaired Bin', -replaced);
+    await waAdjustCachedLocation(event.item, destination, replaced);
+    return;
+  }
 
   if (action === 'Restocked from tool room') {
     await waAdjustCachedLocation(
